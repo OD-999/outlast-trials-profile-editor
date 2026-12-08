@@ -1,4 +1,4 @@
-# The Outlast Trials â€” Local Profile Editor
+# The Outlast Trials  Local Profile Editor
 
 ![banner](assets/banner.png)
 
