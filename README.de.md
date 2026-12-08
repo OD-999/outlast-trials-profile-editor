@@ -1,45 +1,47 @@
-# The Outlast Trials — Local Profile Editor (Deutsch)
+# The Outlast Trials â€” Local Profile Editor (Deutsch)
 
 ![Banner](assets/banner.png)
 
-Ein lokaler **Profil-Editor für The Outlast Trials** (PC/Steam) mit dunklem
+[![Download](https://img.shields.io/badge/Download-v2.0-c1121f?style=for-the-badge&logo=github)](https://github.com/OD-999/outlast-trials-profile-editor/releases/latest)
+
+Ein lokaler **Profil-Editor fÃ¼r The Outlast Trials** (PC/Steam) mit dunklem
 Outlast-Trials-Theme, automatischen Backups, Tutorial-Browser, Backup-Diff und
 JSON-Editor.
 
 > **Keine DLL-Injection, keine Memory-Cheats, kein Anti-Cheat-Bypass.**
-> Das Tool bearbeitet ausschließlich die lokale UE4-`GVAS`-Profildatei,
-> während das Spiel geschlossen ist.
+> Das Tool bearbeitet ausschlieÃŸlich die lokale UE4-`GVAS`-Profildatei,
+> wÃ¤hrend das Spiel geschlossen ist.
 
 ![Screenshot](assets/screenshot.png)
 
 ## Funktionen
 
-- **Übersicht** – Profilzusammenfassung, System-Checks, Schnellaktionen
-- **Subjekte** – 200 gecachte Charakter-Slots (Level, Prestige, Skill, Geschlecht), Filter & Sortierung
-- **Tutorials** – alle Ingame-Tutorials mit Anzahl/letzter Anzeige; einzeln oder alle zurücksetzen; Menü-Tutorials
-- **Datenbank** – gesehene Dokumente und alle „Neu!“-Marker (Menü, Programme, Trials, Kataloge, News, Tasks)
-- **Statistik** – Trials-Zähler bearbeiten, Daily/Weekly-Seed, LastLogin, Level-Up-Voiceline
-- **Backups** – erstellen, mit aktuellem Stand vergleichen (Diff), wiederherstellen, löschen
-- **Rohes JSON** – prüfen, formatieren, suchen, importieren/exportieren
-- **Sicherheit** – Spielprüfung, Backup vor jedem Schreiben, `test-resave`-Validierung
+- **Ãœbersicht** â€“ Profilzusammenfassung, System-Checks, Schnellaktionen
+- **Subjekte** â€“ 200 gecachte Charakter-Slots (Level, Prestige, Skill, Geschlecht), Filter & Sortierung
+- **Tutorials** â€“ alle Ingame-Tutorials mit Anzahl/letzter Anzeige; einzeln oder alle zurÃ¼cksetzen; MenÃ¼-Tutorials
+- **Datenbank** â€“ gesehene Dokumente und alle â€žNeu!â€œ-Marker (MenÃ¼, Programme, Trials, Kataloge, News, Tasks)
+- **Statistik** â€“ Trials-ZÃ¤hler bearbeiten, Daily/Weekly-Seed, LastLogin, Level-Up-Voiceline
+- **Backups** â€“ erstellen, mit aktuellem Stand vergleichen (Diff), wiederherstellen, lÃ¶schen
+- **Rohes JSON** â€“ prÃ¼fen, formatieren, suchen, importieren/exportieren
+- **Sicherheit** â€“ SpielprÃ¼fung, Backup vor jedem Schreiben, `test-resave`-Validierung
 
 ## Was es **nicht** kann
 
-- ❌ **Keine Währung, Items, Skins, Unlocks oder echtes Level/XP.**
+- âŒ **Keine WÃ¤hrung, Items, Skins, Unlocks oder echtes Level/XP.**
   Das liegt serverseitig bei Red Barrels (`prod.rbg-services.com`) und ist
   **nicht** in der lokalen Datei enthalten.
-- ❌ Kein Aimbot, ESP, Teleport, Noclip, keine DLL-Injection.
-- ❌ Kein EAC-Bypass, keine Verbindung zu Red Barrels.
+- âŒ Kein Aimbot, ESP, Teleport, Noclip, keine DLL-Injection.
+- âŒ Kein EAC-Bypass, keine Verbindung zu Red Barrels.
 
 ## Start
 
-1. **Spiel komplett schließen.**
-2. `Start Editor.bat` ausführen oder:
+1. **Spiel komplett schlieÃŸen.**
+2. `Start Editor.bat` ausfÃ¼hren oder:
    ```powershell
    pythonw OutlastTrialsSaveEditor.py
    ```
 3. Profil wird automatisch geladen.
-4. Ändern → **Sichern (Backup)**.
+4. Ã„ndern â†’ **Sichern (Backup)**.
 5. Spiel normal starten (Steam Cloud synchronisiert).
 
 Demo ohne eigene Daten:
