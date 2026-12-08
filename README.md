@@ -35,12 +35,12 @@ cached subject data, statistics and a raw JSON editor.
 
 ## What it does **not** do
 
-- âŒ **No currency, inventory, skins, unlocks or real level/XP editing.**
-  Those are stored **server-side** by Red Barrels (`prod.rbg-services.com`).
+ **No currency, inventory, skins, unlocks or real level/XP editing.**
+- Those are stored **server-side** by Red Barrels (`prod.rbg-services.com`).
   The local `Profile-<SteamID>.sav` simply does not contain them.
-- âŒ No aimbot, ESP, teleport, noclip or DLL injection.
-- âŒ No EasyAntiCheat bypass or modification.
-- âŒ No affiliation with Red Barrels or The Outlast Trials.
+-  No aimbot, ESP, teleport, noclip or DLL injection.
+-  No EasyAntiCheat bypass or modification.
+-  No affiliation with Red Barrels or The Outlast Trials.
 
 If a "mod suite" promises item unlocks via a local save, it is either wrong or malware.
 
@@ -166,7 +166,7 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-MIT â€” see [LICENSE](LICENSE).
+MIT see [LICENSE](LICENSE).
 
 ---
 
