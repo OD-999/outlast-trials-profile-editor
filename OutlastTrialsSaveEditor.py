@@ -25,13 +25,16 @@ import tempfile
 import datetime
 import traceback
 import urllib.request
+import webbrowser
 from pathlib import Path
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
+import i18n
+
 APP_NAME = "The Outlast Trials - Local Profile Editor"
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 FROZEN = bool(getattr(sys, "frozen", False))
 RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) if FROZEN else Path(__file__).resolve().parent
 DATA_DIR = Path(sys.executable).resolve().parent if FROZEN else RES_DIR
@@ -173,7 +176,7 @@ def fmt_bytes(n):
 
 def truncate(s, n=120):
     s = str(s)
-    return s if len(s) <= n else s[: n - 1] + "â€¦"
+    return s if len(s) <= n else s[: n - 1] + "…"
 
 
 def load_settings():
@@ -197,9 +200,7 @@ def ensure_uesave():
         return True
     try:
         import tkinter.messagebox as mb
-        if not mb.askyesno(APP_NAME,
-                           "uesave.exe fehlt (wird zum Lesen/Schreiben der .sav benoetigt).\n\n"
-                           "Jetzt automatisch von GitHub herunterladen?"):
+        if not mb.askyesno(APP_NAME, i18n.t("uesave.exe fehlt (wird zum Lesen/Schreiben der .sav benoetigt).\n\nJetzt automatisch von GitHub herunterladen?")):
             return False
         UESAVE.parent.mkdir(parents=True, exist_ok=True)
         tmp = Path(tempfile.mkdtemp(prefix="uesave_dl_"))
@@ -213,10 +214,10 @@ def ensure_uesave():
                     break
         shutil.rmtree(tmp, ignore_errors=True)
         if UESAVE.is_file():
-            mb.showinfo(APP_NAME, "uesave.exe wurde installiert.")
+            mb.showinfo(APP_NAME, i18n.t("uesave.exe wurde installiert."))
             return True
     except Exception as e:
-        messagebox.showerror(APP_NAME, "Download fehlgeschlagen:\n\n" + str(e))
+        messagebox.showerror(APP_NAME, i18n.t("Download fehlgeschlagen:\n\n{err}", err=e))
     return False
 
 
@@ -242,6 +243,7 @@ class App(tk.Tk):
         self.nav_items = {}
         self.pages = {}
         self.card_vars = {}
+        self.check_labels = {}
 
         self.settings = load_settings()
         geo = self.settings.get("geometry")
@@ -252,10 +254,7 @@ class App(tk.Tk):
                 pass
 
         self._init_style()
-        self._build_header()
-        self._build_toolbar()
-        self._build_body()
-        self._build_statusbar()
+        self._build_ui("dashboard")
 
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         if ASSETS.is_dir():
@@ -267,6 +266,57 @@ class App(tk.Tk):
                     pass
         self.after(300, self._apply_dark_titlebar)
         self.after(120, self.auto_load)
+
+    def t(self, text, **kwargs):
+        return i18n.t(text, **kwargs)
+
+    def _build_ui(self, page="dashboard"):
+        self.nav_items = {}
+        self.pages = {}
+        self.card_vars = {}
+        self.check_labels = {}
+        self._build_header()
+        self._build_toolbar()
+        self._build_body()
+        self._build_statusbar()
+        self.translate_widgets()
+        self.show_page(page if page in self.pages else "dashboard")
+
+    def translate_widgets(self, root=None):
+        """Translate static widget texts and tree headings for the active language."""
+        def walk(w):
+            try:
+                txt = w.cget("text")
+                if isinstance(txt, str) and txt:
+                    nt = self.t(txt)
+                    if nt != txt:
+                        w.configure(text=nt)
+            except Exception:
+                pass
+            if isinstance(w, ttk.Treeview):
+                try:
+                    for col in w["columns"]:
+                        h = w.heading(col, "text")
+                        if h:
+                            nh = self.t(h)
+                            if nh != h:
+                                w.heading(col, text=nh)
+                except Exception:
+                    pass
+            for c in w.winfo_children():
+                walk(c)
+        walk(root or self)
+
+    def rebuild_ui(self, page=None):
+        page = page or self.page_key
+        for w in list(self.winfo_children()):
+            w.destroy()
+        self._build_ui(page)
+        self.refresh_profiles(auto_load=False)
+        self.show_page(page if page in self.pages else "dashboard")
+        self.refresh_all()
+        self.set_dirty(self.dirty)
+        self.after(200, self._apply_dark_titlebar)
 
     def _apply_dark_titlebar(self):
         """Dunkle Windows-Titelleiste (Win10 1809+ / Win11)."""
@@ -430,7 +480,7 @@ class App(tk.Tk):
         self.pages["stats"] = self._page_stats()
         self.pages["backups"] = self._page_backups()
         self.pages["raw"] = self._page_raw()
-        self.show_page("dashboard")
+        self.pages["settings"] = self._page_settings()
 
     def _build_sidebar(self):
         head = tk.Frame(self.sidebar, bg=T.SURFACE, padx=14, pady=16)
@@ -442,20 +492,21 @@ class App(tk.Tk):
         tk.Frame(self.sidebar, bg=T.BORDER, height=1).pack(fill="x", padx=12, pady=(0, 8))
 
         items = [
-            ("dashboard", "UEBERSICHT", "â–£"),
-            ("subjects", "SUBJEKTE", "â˜ "),
-            ("tutorials", "TUTORIALS", "â–¶"),
-            ("database", "DATENBANK", "â–¤"),
-            ("stats", "STATISTIK", "â‰¡"),
-            ("backups", "BACKUPS", "âŸ²"),
+            ("dashboard", "UEBERSICHT", "▣"),
+            ("subjects", "SUBJEKTE", "☠"),
+            ("tutorials", "TUTORIALS", "▶"),
+            ("database", "DATENBANK", "▤"),
+            ("stats", "STATISTIK", "≡"),
+            ("backups", "BACKUPS", "⟲"),
             ("raw", "ROHES JSON", "{ }"),
+            ("settings", "EINSTELLUNGEN", "⚙"),
         ]
         for key, label, glyph in items:
             row = tk.Frame(self.sidebar, bg=T.SURFACE)
             row.pack(fill="x", padx=8, pady=1)
             bar = tk.Frame(row, bg=T.SURFACE, width=3)
             bar.pack(side="left", fill="y")
-            btn = tk.Button(row, text=f"  {glyph}   {label}", anchor="w",
+            btn = tk.Button(row, text=f"  {glyph}   {self.t(label)}", anchor="w",
                             bg=T.SURFACE, fg=T.MUTED, activebackground=T.SURFACE2,
                             activeforeground=T.WHITE, relief="flat", bd=0,
                             font=("Bahnschrift SemiCondensed", 11, "bold"),
@@ -563,7 +614,7 @@ class App(tk.Tk):
         ]:
             row = tk.Frame(checks, bg=T.SURFACE)
             row.pack(fill="x", pady=3)
-            dot = tk.Label(row, text="â—", bg=T.SURFACE, fg=T.MUTED, font=("Segoe UI", 10))
+            dot = tk.Label(row, text="●", bg=T.SURFACE, fg=T.MUTED, font=("Segoe UI", 10))
             dot.pack(side="left")
             lbl = tk.Label(row, text=label, bg=T.SURFACE, fg=T.MUTED, font=FONT_SMALL)
             lbl.pack(side="left", padx=(6, 0))
@@ -934,9 +985,60 @@ class App(tk.Tk):
         self.backup_tree.configure(yscrollcommand=sb.set)
         self.backup_tree.bind("<Double-1>", lambda e: self.show_backup_diff())
 
-        ttk.Label(f, text=f"Maximal {MAX_BACKUPS} Backups; aelteste werden automatisch entfernt.",
+        ttk.Label(f, text=self.t("Maximal {max} Backups; aelteste werden automatisch entfernt.",
+                                 max=MAX_BACKUPS),
                   style="Muted.TLabel").pack(anchor="w", pady=(6, 0))
         return f
+
+    # ---------------------------------------------------------------- settings --
+    def _page_settings(self):
+        f = ttk.Frame(self.content, padding=14)
+        head = ttk.Frame(f)
+        head.pack(fill="x", pady=(0, 10))
+        ttk.Label(head, text="EINSTELLUNGEN", style="Head.TLabel").pack(side="left")
+        ttk.Label(head, text="  //  Sprache & Optionen", style="Sub.TLabel").pack(side="left", pady=(6, 0))
+
+        card = tk.Frame(f, bg=T.SURFACE, highlightbackground=T.BORDER,
+                        highlightthickness=1, padx=18, pady=16)
+        card.pack(fill="x", pady=(0, 12))
+        tk.Label(card, text="SPRACHE", bg=T.SURFACE, fg=T.AMBER,
+                 font=("Bahnschrift SemiCondensed", 12, "bold"), anchor="w").pack(fill="x")
+        tk.Label(card, text="Sprache der Benutzeroberflaeche. Standard ist Englisch.",
+                 bg=T.SURFACE, fg=T.MUTED, font=FONT_SMALL, anchor="w").pack(fill="x", pady=(4, 10))
+        row = tk.Frame(card, bg=T.SURFACE)
+        row.pack(fill="x")
+        self.lang_var = tk.StringVar(value=i18n.LANGUAGES.get(i18n.LANG, "English"))
+        ttk.Combobox(row, textvariable=self.lang_var, values=["English", "Deutsch"],
+                     state="readonly", width=20, font=FONT_BODY).pack(side="left")
+        ttk.Button(row, text="Jetzt uebernehmen", style="Accent.TButton",
+                   command=self.apply_language).pack(side="left", padx=(10, 0))
+        tk.Label(card, text="Die Sprache wird sofort angewendet.", bg=T.SURFACE,
+                 fg=T.MUTED, font=FONT_SMALL, anchor="w").pack(fill="x", pady=(10, 0))
+
+        about = tk.Frame(f, bg=T.SURFACE, highlightbackground=T.BORDER,
+                         highlightthickness=1, padx=18, pady=16)
+        about.pack(fill="x")
+        tk.Label(about, text="UEBER", bg=T.SURFACE, fg=T.AMBER,
+                 font=("Bahnschrift SemiCondensed", 12, "bold"), anchor="w").pack(fill="x")
+        tk.Label(about, text=("Lokaler Profil-Editor fuer The Outlast Trials.\n"
+                              "Keine Waehrung/Items (serverseitig), keine Injection."),
+                 bg=T.SURFACE, fg=T.MUTED, font=FONT_SMALL, anchor="w",
+                 justify="left").pack(fill="x", pady=(4, 10))
+        ttk.Button(about, text="GitHub-Repository oeffnen",
+                   command=lambda: webbrowser.open(
+                       "https://github.com/OD-999/outlast-trials-profile-editor")).pack(anchor="w")
+        tk.Label(about, text=f"Version {APP_VERSION}", bg=T.SURFACE, fg=T.MUTED,
+                 font=FONT_SMALL, anchor="w").pack(anchor="w", pady=(10, 0))
+        return f
+
+    def apply_language(self):
+        name = self.lang_var.get()
+        code = "de" if name == "Deutsch" else "en"
+        i18n.set_language(code)
+        self.settings["language"] = code
+        save_settings(self.settings)
+        self.rebuild_ui("settings")
+        self.status_ok("Sprache geaendert.")
 
     # --------------------------------------------------------------------- raw --
     def _page_raw(self):
@@ -972,7 +1074,7 @@ class App(tk.Tk):
         return f
 
     # ================================================================ loading ==
-    def refresh_profiles(self):
+    def refresh_profiles(self, auto_load=False):
         profiles = find_profiles()
         labels = []
         for p in profiles:
@@ -980,11 +1082,17 @@ class App(tk.Tk):
             labels.append(f"{p.name}   |   {sid}   |   "
                           f"{datetime.datetime.fromtimestamp(p.stat().st_mtime):%d.%m.%Y %H:%M}")
         self.profile_combo["values"] = labels
-        if labels and not self.profile_var.get():
+        if self.save_path:
+            for i, p in enumerate(profiles):
+                if p == self.save_path:
+                    self.profile_var.set(labels[i])
+                    break
+        if not self.save_path and labels:
             self.profile_var.set(labels[0])
-            self.load_profile(profiles[0])
+            if auto_load or self.data is None:
+                self.load_profile(profiles[0])
         if not labels:
-            self.status_err("Keine Profile-*.sav gefunden: " + str(SAVE_DIR))
+            self.status_err("Keine Profile-*.sav gefunden: {dir}", dir=str(SAVE_DIR))
 
     def _on_profile_selected(self, _evt=None):
         idx = self.profile_combo.current()
@@ -996,21 +1104,21 @@ class App(tk.Tk):
         if not ensure_uesave():
             self.status_err("uesave.exe fehlt - Download abgebrochen.")
             return
-        self.refresh_profiles()
+        self.refresh_profiles(auto_load=True)
         if not find_profiles():
-            self.status_err("Profil nicht gefunden: " + str(SAVE_DIR))
+            self.status_err("Profil nicht gefunden: {dir}", dir=str(SAVE_DIR))
 
     def open_file_dialog(self):
         p = filedialog.askopenfilename(
-            title="Profile-*.sav waehlen",
+            title=self.t("Profile-*.sav waehlen"),
             initialdir=str(SAVE_DIR if SAVE_DIR.is_dir() else Path.home()),
-            filetypes=[("Outlast-Profil", "*.sav"), ("Alle Dateien", "*.*")],
+            filetypes=[(self.t("Outlast-Profil"), "*.sav"), (self.t("Alle Dateien"), "*.*")],
         )
         if p:
             self.load_profile(Path(p))
 
     def load_profile(self, path):
-        self.status("Lade " + path.name + " ...")
+        self.status("Lade {name} ...", name=path.name)
         tmp_json = Path(tempfile.mkdtemp(prefix="ott_")) / "profile.json"
         try:
             res = subprocess.run(
@@ -1027,16 +1135,16 @@ class App(tk.Tk):
             self.char_index = None
             self.set_dirty(False)
             self.refresh_all()
-            self.status_ok(f"Geladen: {path.name} ({fmt_bytes(path.stat().st_size)})")
+            self.status_ok("Geladen: {name} ({size})", name=path.name, size=fmt_bytes(path.stat().st_size))
         except Exception as e:
-            messagebox.showerror(APP_NAME, "Profil konnte nicht geladen werden:\n\n" + str(e))
+            self.msg_error("Profil konnte nicht geladen werden:\n\n{err}", err=e)
             self.status_err("Laden fehlgeschlagen.")
         finally:
             shutil.rmtree(tmp_json.parent, ignore_errors=True)
 
     def reload_current(self):
         if self.save_path and self.save_path.is_file():
-            if self.dirty and not messagebox.askyesno(APP_NAME, "Aenderungen verwerfen und neu laden?"):
+            if self.dirty and not self.msg_yesno("Aenderungen verwerfen und neu laden?"):
                 return
             self.load_profile(self.save_path)
 
@@ -1064,22 +1172,22 @@ class App(tk.Tk):
 
         lines = []
         if self.save_path:
-            lines.append(f"Datei       {self.save_path.name}")
-            lines.append(f"Pfad        {self.save_path.parent}")
-            lines.append(f"SteamID     {self.save_path.stem.replace('Profile-', '')}")
-            lines.append(f"Groesse     {fmt_bytes(self.save_path.stat().st_size)}")
-            lines.append(f"Geaendert   {datetime.datetime.fromtimestamp(self.save_path.stat().st_mtime):%d.%m.%Y %H:%M:%S}")
+            lines.append(f"{self.t('Datei'):<14}{self.save_path.name}")
+            lines.append(f"{self.t('Pfad'):<14}{self.save_path.parent}")
+            lines.append(f"{self.t('SteamID'):<14}{self.save_path.stem.replace('Profile-', '')}")
+            lines.append(f"{self.t('Groesse'):<14}{fmt_bytes(self.save_path.stat().st_size)}")
+            lines.append(f"{self.t('Geaendert'):<14}{datetime.datetime.fromtimestamp(self.save_path.stat().st_mtime):%d.%m.%Y %H:%M:%S}")
             lines.append("")
-        lines.append(f"Charakter-Slots          {len(self.chars)}")
-        lines.append(f"Ingame-Tutorials         {len(tut_arr)}")
-        lines.append(f"Menue-Tutorials          {len(menu_arr)}")
-        lines.append(f"Gesehene Dokumente       {len(getp(p, 'SeenDocuments', []) or [])}")
+        lines.append(f"{self.t('Charakter-Slots'):<25}{len(self.chars)}")
+        lines.append(f"{self.t('Ingame-Tutorials'):<25}{len(tut_arr)}")
+        lines.append(f"{self.t('Menue-Tutorials'):<25}{len(menu_arr)}")
+        lines.append(f"{self.t('Gesehene Dokumente'):<25}{len(getp(p, 'SeenDocuments', []) or [])}")
         lines.append("")
-        lines.append(f"LastLogin    {getp(p, 'LastLoginDate')}  ({human_ts(getp(p, 'LastLoginDate'))})")
-        lines.append(f"Daily-Seed   {getp(p, 'LastSeenTaskDailySeed')}")
-        lines.append(f"Weekly-Seed  {getp(p, 'LastSeenTaskWeeklySeed')}")
-        lines.append(f"Version      {getp(p, 'Version')}")
-        lines.append(f"NumberOfSave {getp(p, 'NumberOfSave')}")
+        lines.append(f"{self.t('LastLogin'):<14}{getp(p, 'LastLoginDate')}  ({human_ts(getp(p, 'LastLoginDate'))})")
+        lines.append(f"{self.t('Daily-Seed'):<14}{getp(p, 'LastSeenTaskDailySeed')}")
+        lines.append(f"{self.t('Weekly-Seed'):<14}{getp(p, 'LastSeenTaskWeeklySeed')}")
+        lines.append(f"{self.t('Version'):<14}{getp(p, 'Version')}")
+        lines.append(f"{self.t('NumberOfSave'):<14}{getp(p, 'NumberOfSave')}")
         self.info_text.configure(state="normal")
         self.info_text.delete("1.0", "end")
         self.info_text.insert("1.0", "\n".join(lines))
@@ -1116,7 +1224,7 @@ class App(tk.Tk):
             self.char_tree.insert("", "end", iid=str(i),
                                   values=(f"#{i + 1:03d}", lvl, pre, sk, sex))
             shown += 1
-        self.subj_count.configure(text=f"{shown} / {len(self.chars)} Slots")
+        self.subj_count.configure(text=self.t("{shown} / {total} Slots", shown=shown, total=len(self.chars)))
         if self.char_index is not None and self.char_tree.exists(str(self.char_index)):
             self.char_tree.selection_set(str(self.char_index))
             self._on_char_select()
@@ -1151,7 +1259,7 @@ class App(tk.Tk):
         self.female_var.set(bool(getp(c, "bIsFemale", False)))
         pid = getp(c, "ProfileId", {}) or {}
         self.char_info.configure(
-            text="Profil-ID\n" + "\n".join(f"{k.replace('_0', '')}: {v}" for k, v in pid.items())
+            text=self.t("Profil-ID") + "\n" + "\n".join(f"{k.replace('_0', '')}: {v}" for k, v in pid.items())
         )
 
     def _read_char_form(self):
@@ -1159,16 +1267,16 @@ class App(tk.Tk):
             lvl = int(self.level_var.get())
             pre = int(self.prestige_var.get())
         except ValueError:
-            messagebox.showerror(APP_NAME, "Level/Prestige muessen Zahlen sein.")
+            self.msg_error("Level/Prestige muessen Zahlen sein.")
             return None
         if lvl < 1 or pre < 0:
-            messagebox.showerror(APP_NAME, "Level >= 1 und Prestige >= 0.")
+            self.msg_error("Level >= 1 und Prestige >= 0.")
             return None
         return lvl, pre
 
     def apply_char(self):
         if self.char_index is None:
-            messagebox.showinfo(APP_NAME, "Bitte zuerst einen Slot waehlen.")
+            self.msg_info("Bitte zuerst einen Slot waehlen.")
             return
         vals = self._read_char_form()
         if not vals:
@@ -1192,7 +1300,7 @@ class App(tk.Tk):
         if not vals:
             return
         lvl, pre = vals
-        if not messagebox.askyesno(APP_NAME, f"Level {lvl} / Prestige {pre} auf ALLE {len(self.chars)} Slots setzen?"):
+        if not self.msg_yesno("Level {lvl} / Prestige {pre} auf ALLE {count} Slots setzen?", lvl=lvl, pre=pre, count=len(self.chars)):
             return
         for c in self.chars:
             setp(c, "PlayerLevel", lvl)
@@ -1208,8 +1316,9 @@ class App(tk.Tk):
 
     def refresh_tutorials(self):
         tut, arr, menu = self._tutorials()
-        self.tut_summary.configure(text=f"{len(arr)} Ingame-Tutorials  //  {len(menu)} Menue-Tutorials  //  "
-                                        f"{len(getp(self.props, 'SeenDocuments', []) or [])} Dokumente")
+        self.tut_summary.configure(text=self.t(
+            "{ingame} Ingame-Tutorials  //  {menu} Menue-Tutorials  //  {docs} Dokumente",
+            ingame=len(arr), menu=len(menu), docs=len(getp(self.props, 'SeenDocuments', []) or [])))
         flt = (self.tut_filter.get() if hasattr(self, "tut_filter") else "").strip().lower()
         for i in self.tut_tree.get_children():
             self.tut_tree.delete(i)
@@ -1231,14 +1340,14 @@ class App(tk.Tk):
     def set_tutorial_count(self, value):
         idx = self._selected_tut()
         if idx is None:
-            messagebox.showinfo(APP_NAME, "Bitte ein Tutorial waehlen.")
+            self.msg_info("Bitte ein Tutorial waehlen.")
             return
         _, arr, _ = self._tutorials()
         e = arr[idx]
         setp(e, "NumberOfTimeDisplayed", int(value))
         self.set_dirty(True)
         self.refresh_tutorials()
-        self.status_ok(f"Tutorial '{getp(e, 'TutorialId', '')}' -> {value}")
+        self.status_ok("Tutorial '{id}' -> {count}", id=getp(e, 'TutorialId', ''), count=value)
 
     def edit_tutorial(self):
         idx = self._selected_tut()
@@ -1247,7 +1356,7 @@ class App(tk.Tk):
         _, arr, _ = self._tutorials()
         e = arr[idx]
         cur = int(getp(e, "NumberOfTimeDisplayed", 0))
-        v = simpledialog.askinteger(APP_NAME, f"Anzahl fuer '{getp(e, 'TutorialId', '')}':",
+        v = simpledialog.askinteger(APP_NAME, self.t("Anzahl fuer '{id}':", id=getp(e, 'TutorialId', '')),
                                     initialvalue=cur, minvalue=0, maxvalue=999)
         if v is not None:
             setp(e, "NumberOfTimeDisplayed", v)
@@ -1260,13 +1369,13 @@ class App(tk.Tk):
             return
         _, arr, _ = self._tutorials()
         e = arr[idx]
-        if messagebox.askyesno(APP_NAME, f"Eintrag '{getp(e, 'TutorialId', '')}' entfernen?"):
+        if self.msg_yesno("Eintrag '{id}' entfernen?", id=getp(e, 'TutorialId', '')):
             arr.pop(idx)
             self.set_dirty(True)
             self.refresh_tutorials()
 
     def reset_tutorials(self):
-        if not messagebox.askyesno(APP_NAME, "Alle Tutorials zuruecksetzen?\n\nSie werden erneut angezeigt."):
+        if not self.msg_yesno("Alle Tutorials zuruecksetzen?\n\nSie werden erneut angezeigt."):
             return
         tut, _, _ = self._tutorials()
         setp(tut, "DisplayedTutorialsData", [])
@@ -1287,10 +1396,10 @@ class App(tk.Tk):
                 changed += 1
         self.set_dirty(True)
         self.refresh_tutorials()
-        self.status_ok(f"{changed} Eintraege als gesehen markiert.")
+        self.status_ok("{changed} Eintraege als gesehen markiert.", changed=changed)
 
     def clear_menu_tutorials(self):
-        if not messagebox.askyesno(APP_NAME, "Menue-Tutorial-Liste leeren?"):
+        if not self.msg_yesno("Menue-Tutorial-Liste leeren?"):
             return
         tut, _, _ = self._tutorials()
         setp(tut, "DisplayedMenuTutorialsData", [])
@@ -1301,7 +1410,7 @@ class App(tk.Tk):
     # --------------------------------------------------------------- database --
     def refresh_database(self):
         docs = getp(self.props, "SeenDocuments", []) or []
-        self.doc_count_lbl.configure(text=f"{len(docs)} Eintraege")
+        self.doc_count_lbl.configure(text=self.t("{count} Eintraege", count=len(docs)))
         self.doc_list.delete(0, "end")
         for d in docs:
             self.doc_list.insert("end", str(d))
@@ -1319,10 +1428,10 @@ class App(tk.Tk):
             return
         k = sel[0]
         items = getp(self.props, k, []) or []
-        self.marker_detail.configure(text=truncate(", ".join(str(x) for x in items), 380) or "(leer)")
+        self.marker_detail.configure(text=truncate(", ".join(str(x) for x in items), 380) or self.t("(leer)"))
 
     def clear_documents(self):
-        if not messagebox.askyesno(APP_NAME, "Liste der gesehenen Dokumente leeren?"):
+        if not self.msg_yesno("Liste der gesehenen Dokumente leeren?"):
             return
         setp(self.props, "SeenDocuments", [])
         self.set_dirty(True)
@@ -1333,17 +1442,17 @@ class App(tk.Tk):
     def clear_selected_marker(self):
         sel = self.mark_tree.selection()
         if not sel:
-            messagebox.showinfo(APP_NAME, "Bitte eine Liste waehlen.")
+            self.msg_info("Bitte eine Liste waehlen.")
             return
         k = sel[0]
-        if messagebox.askyesno(APP_NAME, f"Liste '{k}' leeren?"):
+        if self.msg_yesno("Liste '{key}' leeren?", key=k):
             setp(self.props, k, [])
             self.set_dirty(True)
             self.refresh_database()
-            self.status_ok(f"{k} geleert.")
+            self.status_ok("{key} geleert.", key=k)
 
     def clear_markers(self):
-        if not messagebox.askyesno(APP_NAME, "Alle 'gesehen'-Listen leeren?\n\nMenues/News werden wieder als neu markiert."):
+        if not self.msg_yesno("Alle 'gesehen'-Listen leeren?\n\nMenues/News werden wieder als neu markiert."):
             return
         for k in SEEN_LIST_KEYS:
             setp(self.props, k, [])
@@ -1380,9 +1489,9 @@ class App(tk.Tk):
     def edit_stat(self):
         e = self._selected_stat()
         if not e:
-            messagebox.showinfo(APP_NAME, "Bitte einen Eintrag waehlen.")
+            self.msg_info("Bitte einen Eintrag waehlen.")
             return
-        v = simpledialog.askinteger(APP_NAME, f"Neuer Wert fuer {e.get('key')}:",
+        v = simpledialog.askinteger(APP_NAME, self.t("Neuer Wert fuer {key}:", key=e.get('key')),
                                     initialvalue=int(e.get("value", 0)))
         if v is not None:
             e["value"] = v
@@ -1390,10 +1499,10 @@ class App(tk.Tk):
             self.refresh_stats()
 
     def add_stat(self):
-        key = simpledialog.askstring(APP_NAME, "Feature-Key (z.B. denizens_story):")
+        key = simpledialog.askstring(APP_NAME, self.t("Feature-Key (z.B. denizens_story):"))
         if not key:
             return
-        v = simpledialog.askinteger(APP_NAME, "Wert:", initialvalue=0)
+        v = simpledialog.askinteger(APP_NAME, self.t("Wert:"), initialvalue=0)
         if v is None:
             return
         self.stats.append({"key": key, "value": v})
@@ -1404,9 +1513,9 @@ class App(tk.Tk):
     def del_stat(self):
         e = self._selected_stat()
         if not e:
-            messagebox.showinfo(APP_NAME, "Bitte einen Eintrag waehlen.")
+            self.msg_info("Bitte einen Eintrag waehlen.")
             return
-        if messagebox.askyesno(APP_NAME, f"Eintrag '{e.get('key')}' loeschen?"):
+        if self.msg_yesno("Eintrag '{key}' loeschen?", key=e.get('key')):
             self.stats.remove(e)
             setp(self.props, "TrialsCompletedCountByFeatureSwitch", self.stats)
             self.set_dirty(True)
@@ -1423,7 +1532,7 @@ class App(tk.Tk):
             login = int(self.last_login_var.get())
             vlvl = int(self.voiceline_level_var.get())
         except ValueError:
-            messagebox.showerror(APP_NAME, "Seeds, LastLogin und Level muessen Zahlen sein.")
+            self.msg_error("Seeds, LastLogin und Level muessen Zahlen sein.")
             return
         setp(self.props, "LastSeenTaskDailySeed", daily)
         setp(self.props, "LastSeenTaskWeeklySeed", weekly)
@@ -1454,12 +1563,12 @@ class App(tk.Tk):
 
     def create_backup_now(self):
         if not self.save_path or not self.save_path.is_file():
-            messagebox.showinfo(APP_NAME, "Kein Profil geladen.")
+            self.msg_info("Kein Profil geladen.")
             return
         B = self._backup_file(self.save_path)
         self.refresh_backups()
         self.refresh_dashboard()
-        messagebox.showinfo(APP_NAME, "Backup erstellt:\n" + str(B))
+        self.msg_info("Backup erstellt:\n{path}", path=B)
 
     def _backup_file(self, src):
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
@@ -1503,24 +1612,24 @@ class App(tk.Tk):
     def show_backup_diff(self):
         b = self._selected_backup()
         if not b:
-            messagebox.showinfo(APP_NAME, "Bitte ein Backup waehlen.")
+            self.msg_info("Bitte ein Backup waehlen.")
             return
         try:
             old = self._backup_to_json(b)["root"]["properties"]
             new = self.props
         except Exception as e:
-            messagebox.showerror(APP_NAME, "Backup konnte nicht gelesen werden:\n" + str(e))
+            self.msg_error("Backup konnte nicht gelesen werden:\n{err}", err=e)
             return
         lines = []
         self._diff(old, new, "", lines)
         if not lines:
-            lines = ["Keine Unterschiede zwischen Backup und aktuellem Stand."]
+            lines = [self.t("Keine Unterschiede zwischen Backup und aktuellem Stand.")]
         win = tk.Toplevel(self)
-        win.title("Backup-Vergleich - " + b.name)
+        win.title(self.t("Backup-Vergleich - {name}", name=b.name))
         win.geometry("900x600")
         win.configure(bg=T.BG)
         win.transient(self)
-        tk.Label(win, text="BACKUP  ->  AKTUELL", bg=T.BG, fg=T.AMBER,
+        tk.Label(win, text=self.t("BACKUP  ->  AKTUELL"), bg=T.BG, fg=T.AMBER,
                  font=("Bahnschrift SemiCondensed", 14, "bold")).pack(anchor="w", padx=14, pady=(12, 4))
         tk.Label(win, text=truncate(str(b), 120), bg=T.BG, fg=T.MUTED,
                  font=("Consolas", 8)).pack(anchor="w", padx=14)
@@ -1539,16 +1648,16 @@ class App(tk.Tk):
         if isinstance(a, dict):
             for k in sorted(set(a) | set(b), key=str):
                 if k not in a:
-                    out.append(f"{path}.{k}: (neu) -> {truncate(b[k], 60)}")
+                    out.append(self.t("{path}.{key}: (neu) -> {val}", path=path, key=k, val=truncate(b[k], 60)))
                 elif k not in b:
-                    out.append(f"{path}.{k}: {truncate(a[k], 60)} -> (entfernt)")
+                    out.append(self.t("{path}.{key}: {val} -> (entfernt)", path=path, key=k, val=truncate(a[k], 60)))
                 else:
                     self._diff(a[k], b[k], f"{path}.{k}" if path else k, out)
         elif isinstance(a, list):
             if len(a) != len(b):
-                out.append(f"{path}: Liste {len(a)} -> {len(b)}")
+                out.append(self.t("{path}: Liste {old} -> {new}", path=path, old=len(a), new=len(b)))
             elif a != b:
-                out.append(f"{path}: {len(a)} Eintraege geaendert")
+                out.append(self.t("{path}: {count} Eintraege geaendert", path=path, count=len(a)))
         else:
             if a != b:
                 out.append(f"{path}: {truncate(a, 70)}  ->  {truncate(b, 70)}")
@@ -1556,26 +1665,24 @@ class App(tk.Tk):
     def restore_selected_backup(self):
         b = self._selected_backup()
         if not b:
-            messagebox.showinfo(APP_NAME, "Bitte ein Backup waehlen.")
+            self.msg_info("Bitte ein Backup waehlen.")
             return
         if game_running():
-            messagebox.showerror(APP_NAME, "Spiel zuerst schliessen.")
+            self.msg_error("Spiel zuerst schliessen.")
             return
-        if not messagebox.askyesno(APP_NAME,
-                                   f"'{b.name}' ueber das aktuelle Profil kopieren?\n\n"
-                                   "Der aktuelle Stand wird vorher gesichert."):
+        if not self.msg_yesno("'{name}' ueber das aktuelle Profil kopieren?\n\nDer aktuelle Stand wird vorher gesichert.", name=b.name):
             return
         pre = self._backup_file(self.save_path)
         shutil.copy2(b, self.save_path)
         self.load_profile(self.save_path)
-        messagebox.showinfo(APP_NAME, "Backup wiederhergestellt.\nVorheriger Stand: " + str(pre))
+        self.msg_info("Backup wiederhergestellt.\nVorheriger Stand: {path}", path=pre)
 
     def delete_selected_backup(self):
         b = self._selected_backup()
         if not b:
-            messagebox.showinfo(APP_NAME, "Bitte ein Backup waehlen.")
+            self.msg_info("Bitte ein Backup waehlen.")
             return
-        if messagebox.askyesno(APP_NAME, f"Backup '{b.name}' loeschen?"):
+        if self.msg_yesno("Backup '{name}' loeschen?", name=b.name):
             b.unlink()
             self.refresh_backups()
             self.refresh_dashboard()
@@ -1604,7 +1711,7 @@ class App(tk.Tk):
             count += 1
             if count > 500:
                 break
-        self.status_ok(f"{count} Treffer fuer '{term}'.")
+        self.status_ok("{count} Treffer fuer '{term}'.", count=count, term=term)
 
     def raw_format(self):
         try:
@@ -1613,24 +1720,24 @@ class App(tk.Tk):
             self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
             self.status_ok("JSON formatiert.")
         except Exception as e:
-            messagebox.showerror(APP_NAME, "JSON-Fehler:\n" + str(e))
+            self.msg_error("JSON-Fehler:\n{err}", err=e)
 
     def validate_raw(self):
         try:
             data = json.loads(self.raw_text.get("1.0", "end"))
             if "root" not in data or "properties" not in data["root"]:
-                raise ValueError("root.properties fehlt.")
-            messagebox.showinfo(APP_NAME, "JSON ist gueltig.")
+                raise ValueError(self.t("root.properties fehlt."))
+            self.msg_info("JSON ist gueltig.")
         except Exception as e:
-            messagebox.showerror(APP_NAME, "JSON-Fehler:\n" + str(e))
+            self.msg_error("JSON-Fehler:\n{err}", err=e)
 
     def apply_raw(self):
         try:
             data = json.loads(self.raw_text.get("1.0", "end"))
             if "root" not in data or "properties" not in data["root"]:
-                raise ValueError("root.properties fehlt.")
+                raise ValueError(self.t("root.properties fehlt."))
         except Exception as e:
-            messagebox.showerror(APP_NAME, "JSON nicht uebernommen:\n" + str(e))
+            self.msg_error("JSON nicht uebernommen:\n{err}", err=e)
             return
         self.data = data
         self.props = data["root"]["properties"]
@@ -1647,10 +1754,10 @@ class App(tk.Tk):
                                          initialfile="profile.json")
         if p:
             Path(p).write_text(self.raw_text.get("1.0", "end"), encoding="utf-8")
-            self.status_ok("JSON exportiert: " + p)
+            self.status_ok("JSON exportiert: {path}", path=p)
 
     def raw_import(self):
-        p = filedialog.askopenfilename(filetypes=[("JSON", "*.json"), ("Alle Dateien", "*.*")])
+        p = filedialog.askopenfilename(filetypes=[("JSON", "*.json"), (self.t("Alle Dateien"), "*.*")])
         if p:
             try:
                 text = Path(p).read_text(encoding="utf-8")
@@ -1659,25 +1766,17 @@ class App(tk.Tk):
                 self.raw_text.insert("1.0", text)
                 self.status_ok("JSON importiert (noch nicht uebernommen).")
             except Exception as e:
-                messagebox.showerror(APP_NAME, "Import fehlgeschlagen:\n" + str(e))
+                self.msg_error("Import fehlgeschlagen:\n{err}", err=e)
 
     # ------------------------------------------------------------------- save --
     def save(self):
         if not self.save_path or self.data is None:
-            messagebox.showinfo(APP_NAME, "Kein Profil geladen.")
+            self.msg_info("Kein Profil geladen.")
             return
         if game_running():
-            messagebox.showerror(APP_NAME,
-                                 "The Outlast Trials laeuft noch.\n\nBitte das Spiel komplett "
-                                 "schliessen und erneut sichern.")
+            self.msg_error("The Outlast Trials laeuft noch.\n\nBitte das Spiel komplett schliessen und erneut sichern.")
             return
-        if not messagebox.askyesno(
-            APP_NAME,
-            "Profil jetzt sichern?\n\n"
-            "- Automatisches Backup wird angelegt.\n"
-            "- Spiel muss geschlossen sein.\n"
-            "- Waehrung/Inventar bleiben unveraendert (serverseitig).\n\nFortfahren?",
-        ):
+        if not self.msg_yesno("Profil jetzt sichern?\n\n- Automatisches Backup wird angelegt.\n- Spiel muss geschlossen sein.\n- Waehrung/Inventar bleiben unveraendert (serverseitig).\n\nFortfahren?"):
             return
 
         tmpdir = Path(tempfile.mkdtemp(prefix="ott_save_"))
@@ -1699,11 +1798,9 @@ class App(tk.Tk):
             shutil.copy2(tmp_sav, self.save_path)
             self.set_dirty(False)
             self.load_profile(self.save_path)
-            messagebox.showinfo(APP_NAME,
-                                "Gespeichert.\n\nBackup:\n" + str(backup) +
-                                "\n\nHinweis: Steam Cloud synchronisiert beim naechsten Start.")
+            self.msg_info("Gespeichert.\n\nBackup:\n{path}\n\nHinweis: Steam Cloud synchronisiert beim naechsten Start.", path=backup)
         except Exception as e:
-            messagebox.showerror(APP_NAME, "Sichern fehlgeschlagen:\n\n" + str(e))
+            self.msg_error("Sichern fehlgeschlagen:\n\n{err}", err=e)
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -1716,25 +1813,34 @@ class App(tk.Tk):
         if SAVE_DIR.is_dir():
             os.startfile(str(SAVE_DIR))
         else:
-            messagebox.showinfo(APP_NAME, "Ordner nicht gefunden:\n" + str(SAVE_DIR))
+            self.msg_info("Ordner nicht gefunden:\n{dir}", dir=SAVE_DIR)
+
+    def msg_info(self, text, **kwargs):
+        messagebox.showinfo(APP_NAME, self.t(text, **kwargs))
+
+    def msg_error(self, text, **kwargs):
+        messagebox.showerror(APP_NAME, self.t(text, **kwargs))
+
+    def msg_yesno(self, text, **kwargs):
+        return messagebox.askyesno(APP_NAME, self.t(text, **kwargs))
 
     def set_dirty(self, value):
         self.dirty = value
         self.title(APP_NAME + ("  *" if value else ""))
         self.dirty_lbl.configure(
-            text=("UNGESPEICHERTE AENDERUNGEN  //  " + self.save_path.name) if value else ""
+            text=self.t("UNGESPEICHERTE AENDERUNGEN  //  {name}", name=self.save_path.name) if value else ""
         )
 
-    def status(self, text):
-        self.status_var.set(text)
+    def status(self, text, **kwargs):
+        self.status_var.set(self.t(text, **kwargs))
         self.status_lbl.configure(fg=T.MUTED)
 
-    def status_ok(self, text):
-        self.status_var.set(text)
+    def status_ok(self, text, **kwargs):
+        self.status_var.set(self.t(text, **kwargs))
         self.status_lbl.configure(fg=T.GREEN)
 
-    def status_err(self, text):
-        self.status_var.set(text)
+    def status_err(self, text, **kwargs):
+        self.status_var.set(self.t(text, **kwargs))
         self.status_lbl.configure(fg=T.RED_HI)
 
     def _on_close(self):
@@ -1748,11 +1854,11 @@ class App(tk.Tk):
 # ----------------------------------------------------------------------------
 def selftest():
     if not UESAVE.is_file():
-        print("FEHLER: uesave.exe fehlt:", UESAVE)
+        print("ERROR: uesave.exe missing:", UESAVE)
         return 1
     profiles = find_profiles()
     if not profiles:
-        print("FEHLER: kein Profil in", SAVE_DIR)
+        print("ERROR: no profile in", SAVE_DIR)
         return 1
     src = profiles[0]
     tmp = Path(tempfile.mkdtemp(prefix="ott_selftest_"))
@@ -1761,7 +1867,7 @@ def selftest():
         r = subprocess.run([str(UESAVE), "to-json", "--input", str(src), "--output", str(j)],
                            capture_output=True, text=True)
         if not j.is_file():
-            print("to-json FEHLER:", r.stderr)
+            print("to-json ERROR:", r.stderr)
             return 1
         data = json.loads(j.read_text(encoding="utf-8"))
         props = data["root"]["properties"]
@@ -1769,16 +1875,16 @@ def selftest():
         r = subprocess.run([str(UESAVE), "from-json", "--input", str(j), "--output", str(s)],
                            capture_output=True, text=True)
         if not s.is_file():
-            print("from-json FEHLER:", r.stderr)
+            print("from-json ERROR:", r.stderr)
             return 1
         r = subprocess.run([str(UESAVE), "test-resave", str(s)], capture_output=True, text=True)
         tut = props.get("TutorialsData_0", {})
-        print("Profil:      ", src.name)
-        print("Properties:  ", len(props))
-        print("Tutorials:   ", len(tut.get("DisplayedTutorialsData_0", [])))
-        print("Menue-Tut.:  ", len(tut.get("DisplayedMenuTutorialsData_0", [])))
-        print("Chars:       ", len(props.get("CachedPlayerInfo_0", [])))
-        print("Roundtrip:   ", "OK" if r.returncode == 0 else "FEHLER")
+        print("Profile:       ", src.name)
+        print("Properties:    ", len(props))
+        print("Tutorials:     ", len(tut.get("DisplayedTutorialsData_0", [])))
+        print("Menu tutorials:", len(tut.get("DisplayedMenuTutorialsData_0", [])))
+        print("Characters:    ", len(props.get("CachedPlayerInfo_0", [])))
+        print("Roundtrip:     ", "OK" if r.returncode == 0 else "FAILED")
         return 0 if r.returncode == 0 else 1
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1786,6 +1892,14 @@ def selftest():
 
 def main():
     global SAVE_DIR, BACKUP_DIR
+    settings = load_settings()
+    lang = settings.get("language", "en")
+    if "--lang" in sys.argv:
+        try:
+            lang = sys.argv[sys.argv.index("--lang") + 1]
+        except Exception:
+            pass
+    i18n.set_language(lang)
     if "--demo" in sys.argv:
         SAVE_DIR = DATA_DIR / "demo"
         BACKUP_DIR = DATA_DIR / "demo" / "Backups"

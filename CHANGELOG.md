@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1 — 2026-12-08
+
+- English is now the default UI language
+- Language selector in **Settings** (English / Deutsch), applied live without restart
+- Language saved in `%APPDATA%\OutlastTrialsSaveEditor\settings.json`
+- `--lang de` / `--lang en` command-line override
+- Full English translation for shell, pages, dialogs, status messages and backup diff
+- Settings page with language, GitHub link and version info
+- Fixed Unicode glyph rendering after source re-encoding
+- Demo screenshot updated to the English UI
+
 ## 2.0 — 2026-12-08
 
 - Complete dark "trial" UI: custom header, hazard stripe, sidebar navigation

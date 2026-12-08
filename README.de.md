@@ -2,7 +2,7 @@
 
 ![Banner](assets/banner.png)
 
-[![Download](https://img.shields.io/badge/Download-v2.0-c1121f?style=for-the-badge&logo=github)](https://github.com/OD-999/outlast-trials-profile-editor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v2.1-c1121f?style=for-the-badge&logo=github)](https://github.com/OD-999/outlast-trials-profile-editor/releases/latest)
 
 Ein lokaler **Profil-Editor für The Outlast Trials** (PC/Steam) mit dunklem
 Outlast-Trials-Theme, automatischen Backups, Tutorial-Browser, Backup-Diff und
@@ -32,6 +32,12 @@ JSON-Editor.
   **nicht** in der lokalen Datei enthalten.
 - ❌ Kein Aimbot, ESP, Teleport, Noclip, keine DLL-Injection.
 - ❌ Kein EAC-Bypass, keine Verbindung zu Red Barrels.
+
+## Sprache
+
+Standard ist **Englisch**. Unter **Einstellungen** in der Seitenleiste kann auf
+**Deutsch** umgestellt werden – die Oberfläche wird sofort neu aufgebaut.
+Die Auswahl wird in `%APPDATA%\OutlastTrialsSaveEditor\settings.json` gespeichert.
 
 ## Start
 

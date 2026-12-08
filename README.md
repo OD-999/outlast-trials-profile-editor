@@ -2,7 +2,7 @@
 
 ![banner](assets/banner.png)
 
-[![Download](https://img.shields.io/badge/Download-v2.0-c1121f?style=for-the-badge&logo=github)](https://github.com/OD-999/outlast-trials-profile-editor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-v2.1-c1121f?style=for-the-badge&logo=github)](https://github.com/OD-999/outlast-trials-profile-editor/releases/latest)
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-1f6feb?style=flat-square)](#requirements)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white)](#requirements)
@@ -30,6 +30,7 @@ cached subject data, statistics and a raw JSON editor.
 | **Statistics** | `TrialsCompletedCountByFeatureSwitch` add/edit/delete; daily/weekly seeds; last login; level-up voiceline flag |
 | **Backups** | Create backup, diff against current profile, restore, delete; automatic pruning; automatic backup on every save |
 | **Raw JSON** | Validate, format, search/highlight, import/export, apply |
+| **Languages** | **English (default)** and **German**, switchable live in **Settings**; persists in `settings.json` |
 | **Quality of life** | Auto-download of `uesave.exe`, game-running guard, backup before write, `test-resave` validation, window/profile settings remembered |
 
 ## What it does **not** do
@@ -77,6 +78,19 @@ A synthetic demo profile is included (no personal data):
 python OutlastTrialsSaveEditor.py --demo
 ```
 
+### Languages
+
+English is the default UI language. Open **Settings** in the sidebar and choose
+**Deutsch** to switch immediately (no restart). The choice is stored in
+`%APPDATA%\OutlastTrialsSaveEditor\settings.json`.
+
+Command line override:
+
+```powershell
+python OutlastTrialsSaveEditor.py --lang de
+python OutlastTrialsSaveEditor.py --lang en
+```
+
 ## Save file location
 
 ```
@@ -122,6 +136,7 @@ pyinstaller --noconfirm --clean --windowed --onefile `
 
 ```
 OutlastTrialsSaveEditor.py   Main application (Tkinter)
+i18n.py                      English/German translations
 assets/                      Banner, icon, screenshot
 demo/                        Synthetic demo profile (--demo)
 tools/                       uesave.exe (downloaded; not committed)
