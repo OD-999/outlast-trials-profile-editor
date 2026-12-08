@@ -1,4 +1,4 @@
-# The Outlast Trials Ã¢â‚¬â€ Local Profile Editor
+# The Outlast Trials â€” Local Profile Editor
 
 ![banner](assets/banner.png)
 
@@ -34,12 +34,12 @@ cached subject data, statistics and a raw JSON editor.
 
 ## What it does **not** do
 
-- Ã¢ÂÅ’ **No currency, inventory, skins, unlocks or real level/XP editing.**
+- âŒ **No currency, inventory, skins, unlocks or real level/XP editing.**
   Those are stored **server-side** by Red Barrels (`prod.rbg-services.com`).
   The local `Profile-<SteamID>.sav` simply does not contain them.
-- Ã¢ÂÅ’ No aimbot, ESP, teleport, noclip or DLL injection.
-- Ã¢ÂÅ’ No EasyAntiCheat bypass or modification.
-- Ã¢ÂÅ’ No affiliation with Red Barrels or The Outlast Trials.
+- âŒ No aimbot, ESP, teleport, noclip or DLL injection.
+- âŒ No EasyAntiCheat bypass or modification.
+- âŒ No affiliation with Red Barrels or The Outlast Trials.
 
 If a "mod suite" promises item unlocks via a local save, it is either wrong or malware.
 
@@ -134,7 +134,7 @@ Backups/                     Local backups (gitignored)
 
 - Format: Unreal Engine 4 `GVAS` (package version 522, engine 4.27, branch `release-4-1`)
 - Conversion: [uesave](https://github.com/trumank/uesave) v0.7.1
-- Pipeline: `to-json` Ã¢â€ â€™ edit Ã¢â€ â€™ `from-json` Ã¢â€ â€™ `test-resave` Ã¢â€ â€™ backup Ã¢â€ â€™ replace
+- Pipeline: `to-json` â†’ edit â†’ `from-json` â†’ `test-resave` â†’ backup â†’ replace
 - 31 top-level properties; important ones:
   `TutorialsData`, `CachedPlayerInfo`, `SeenDocuments`,
   `TrialsCompletedCountByFeatureSwitch`, `LastSeenTaskDailySeed`,
@@ -142,8 +142,8 @@ Backups/                     Local backups (gitignored)
 
 ## Credits
 
-- [uesave](https://github.com/trumank/uesave) by Truman Kilen Ã¢â‚¬â€ MIT
-- Python / Tkinter Ã¢â‚¬â€ PSF
+- [uesave](https://github.com/trumank/uesave) by Truman Kilen â€” MIT
+- Python / Tkinter â€” PSF
 - Assets generated with Pillow (HPND) and the Windows system font Bahnschrift
 - The Outlast Trials and all related trademarks belong to Red Barrels
 
@@ -151,7 +151,7 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-MIT Ã¢â‚¬â€ see [LICENSE](LICENSE).
+MIT â€” see [LICENSE](LICENSE).
 
 ---
 
