@@ -1,0 +1,26 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Local data (never commit your own saves/backups)
+Backups/
+demo/Backups/
+demo/steam_autocloud.vdf
+*.log
+
+# Third-party binary (downloaded by the app / build script)
+tools/uesave.exe
+tools/uesave.zip
+
+# Editors / venvs
+.vscode/
+.idea/
+.venv/
+venv/
+env/

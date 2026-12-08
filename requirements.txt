@@ -1,0 +1,4 @@
+# Runtime requires only the Python standard library (tkinter).
+#
+# For building a release executable:
+#   pip install -r requirements-dev.txt

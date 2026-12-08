@@ -1,0 +1,63 @@
+name: Build Windows release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pyinstaller
+
+      - name: Fetch uesave
+        shell: pwsh
+        run: |
+          $url = "https://github.com/trumank/uesave/releases/download/v0.7.1/uesave_cli-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile uesave.zip
+          Expand-Archive uesave.zip -DestinationPath uesave_tmp -Force
+          New-Item -ItemType Directory -Force tools | Out-Null
+          $exe = Get-ChildItem uesave_tmp -Recurse -Filter uesave.exe | Select-Object -First 1
+          Copy-Item $exe.FullName tools\uesave.exe
+
+      - name: Build executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onefile `
+            --name OutlastTrialsSaveEditor `
+            --icon assets/icon.ico `
+            --add-data "assets;assets" `
+            --add-binary "tools/uesave.exe;tools" `
+            OutlastTrialsSaveEditor.py
+          New-Item -ItemType Directory -Force dist/release | Out-Null
+          Copy-Item dist/OutlastTrialsSaveEditor.exe dist/release/
+          Copy-Item README.md,README.de.md,CHANGELOG.md,LICENSE,THIRD_PARTY_NOTICES.md dist/release/
+          Compress-Archive -Path dist/release/* -DestinationPath dist/OutlastTrialsSaveEditor-win64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OutlastTrialsSaveEditor-win64
+          path: dist/OutlastTrialsSaveEditor-win64.zip
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/OutlastTrialsSaveEditor-win64.zip
+          generate_release_notes: true
